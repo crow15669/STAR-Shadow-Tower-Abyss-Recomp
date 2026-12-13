@@ -986,7 +986,7 @@ Switches used most (environment variables; hundreds more are named in code comme
 | `STAR_LAUNCHER_SHOT=<png>` (+ `_PAGE` 0-4, `_SUBTAB`, `_SCROLL`, `_PRESET`, `_SET`, `_CONTROLS`, `_BIND`, `_PAD`, `_JOY`, `_SHOT_AT`) | Pictures and actions in the launcher |
 | `PS2X_TEST_JOYSTICK=<name>[\|<name>]` | A virtual controller SDL does not know (several: in that order) |
 | `STAR_JOY_TEST=<from>-<to>:<kind>:<index>:<value>,...` | Its buttons (kind 0), axes (1) and hat (2) by script, per game frame; `[joy]` lines |
-| `STAR_DEBUG_TEST=<frame>:give:<item>:<n>,<frame>:go:<map>:<x>:<y>:<z>,<frame>:creature:<kind>` | The Debug page's actions by script |
+| `STAR_DEBUG_TEST=<frame>:give:<item>:<n>,<frame>:go:<map>:<x>:<y>:<z>,<frame>:creature:<kind>,<frame>:wear:<place>:<item>,<frame>:page:<number>` | The Debug page's actions by script, and two it has no button for: a carried thing put on (`wear`, places 0-9 of the worn list), one of the game's menu pages asked for (`page`) |
 
 The play log is the first thing to read in any report: a `[stutter]` line for every late vblank says where the
 time went, the `controls (...)` line lists the bindings in use, and the start of it names the graphics card, its
