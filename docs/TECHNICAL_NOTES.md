@@ -515,7 +515,10 @@ the camera and every object moved part of the way from the previous frame to thi
     new task finished before it began). With the fix the run with the sleep plays through, as do 72 of 72
     six at once and 12 of 12 six at once with the sleep; self-test 0.00% in the cave, the dialogue and with
     Rurufon. How often play meets it is not known: needed are helpers at all (six logical cores or more), two
-    pictures or more a frame (a screen above 60 Hz), and a moment's bad luck that a busy PC makes likelier.
+    pictures or more a frame (the unlocked framerate on a screen of 60 Hz or more: a hidden run at a pretended
+    60 Hz has its passes detached too, two a frame), and a moment's bad luck that a busy PC makes likelier. A
+    faster screen has the passes start closer together, so the bad luck need not last as long there (reasoned,
+    not measured).
 - **On a real screen (three short visible runs, 144 Hz, `PS2X_PRESENT_STATS` + `tools/pacedelay.py`).**
   - A picture is planned to be handed to Windows a millisecond after a refresh and shows at the next. Handed over
     later it still shows there up to a point: presents 1.25, 1.74 and 2.98 ms after their time did, one 1.19 ms
