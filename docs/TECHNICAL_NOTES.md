@@ -500,6 +500,22 @@ the camera and every object moved part of the way from the previous frame to thi
     two helpers; none (`PS2X_PASS_THREADS=0`, the worker alone: as before).
   - With fast turns the pictures now run further ahead of what the game chose its scenery for (a shorter lead is
     more of the mouse's movement the game has not seen): the margins of the "in view" test are used up sooner.
+  - **A freeze, found and fixed 2026-12-12** (it is in 0.9.3 and 0.9.4). A helper let go of its task
+    (`helper.batch = nullptr`) after it had marked itself free under the clock's mutex. The clock gives a free
+    helper its next pass at once; when it had done so in between, the helper wiped the new task's batch, ran
+    that pass as one of the side-by-side way and handed nothing on, so that pass's number never came up: every
+    later pass waited for the number (`handOnDetached`), the worker for the passes ("no snapshot left") and
+    the game for the worker (`sync`), for good. The gap is a few instructions wide: it takes a helper thread
+    put aside by the system at that very place, which a PC with more to do than cores brings about. Seen in
+    hidden test runs played six at once (4 of 72 one day, 20 of 72 another, runs of 45 seconds; never alone
+    or three at a time), each time as seven helpers waiting for their number and one idle.
+    With `PS2X_PASS_FREE_DELAY_US=300` (the helper sleeps in the gap) a run alone stood still within a second
+    of play. Fixed: the task is let go of under the mutex, before the helper counts as free, and a detached
+    pass no longer sets `done` afterwards (the side-by-side way's flag: set that late it could have called a
+    new task finished before it began). With the fix the run with the sleep plays through, as do 72 of 72
+    six at once and 12 of 12 six at once with the sleep; self-test 0.00% in the cave, the dialogue and with
+    Rurufon. How often play meets it is not known: needed are helpers at all (six logical cores or more), two
+    pictures or more a frame (a screen above 60 Hz), and a moment's bad luck that a busy PC makes likelier.
 - **On a real screen (three short visible runs, 144 Hz, `PS2X_PRESENT_STATS` + `tools/pacedelay.py`).**
   - A picture is planned to be handed to Windows a millisecond after a refresh and shows at the next. Handed over
     later it still shows there up to a point: presents 1.25, 1.74 and 2.98 ms after their time did, one 1.19 ms
@@ -954,6 +970,10 @@ Most of STAR was built by an assistant that cannot see the screen or press a key
 A run is hidden with `--hidden`, capped with `--seconds <n>` (exit code 124), and takes `--iso <path>`
 (`--start-anyway` beside it for another version of the game whose code differs). Hidden runs
 do not read the settings file (unless `STAR_TEST_SETTINGS=1`) and play on a copy of the memory cards.
+A run with `--seconds` writes the game's threads and its cycle count every five seconds (`[threads]` lines).
+When the count has not moved in five seconds it writes every host thread's call stack, once (`[threads] the
+game stands still`, then `[sampler]` lines, named from STAR.pdb beside the program; main.cpp,
+`host_sampler`): such a run ends at its time limit like any other, and nothing else shows where it hangs.
 **Test output piles up fast** (uncompressed pictures): delete it when a test is done.
 
 Switches used most (environment variables; hundreds more are named in code comments):
@@ -987,6 +1007,7 @@ Switches used most (environment variables; hundreds more are named in code comme
 | `PS2X_TEST_JOYSTICK=<name>[\|<name>]` | A virtual controller SDL does not know (several: in that order) |
 | `STAR_JOY_TEST=<from>-<to>:<kind>:<index>:<value>,...` | Its buttons (kind 0), axes (1) and hat (2) by script, per game frame; `[joy]` lines |
 | `STAR_DEBUG_TEST=<frame>:give:<item>:<n>,<frame>:go:<map>:<x>:<y>:<z>,<frame>:creature:<kind>,<frame>:wear:<place>:<item>,<frame>:page:<number>` | The Debug page's actions by script, and two it has no button for: a carried thing put on (`wear`, places 0-9 of the worn list), one of the game's menu pages asked for (`page`) |
+| `PS2X_PASS_FREE_DELAY_US=<microseconds>` | A helper sleeps right after handing its detached pass on, free by the clock's book and not yet back at its wait: the test of the freeze of 2026-12-12 ("Detached passes") |
 
 The play log is the first thing to read in any report: a `[stutter]` line for every late vblank says where the
 time went, the `controls (...)` line lists the bindings in use, and the start of it names the graphics card, its
