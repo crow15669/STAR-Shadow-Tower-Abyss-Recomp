@@ -3,6 +3,7 @@
 #include "runtime/gs/gs_gpu_backend.h"
 #include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/gs/gs_shared_present.h"
+#include "runtime/gs/gs_thread_load.h"
 #include "runtime/ps2_async_vif.h"
 #include "runtime/ps2_pass_helpers.h"
 #include "ThreadPriority.h"
@@ -90,6 +91,15 @@ namespace
     std::atomic<bool> s_enabledByDefault{false};
     std::atomic<bool> s_gpuByDefault{false};
 
+    // STAR 2026-12-14 (runtime/gs/gs_thread_load.h): the GS thread's working time and how far behind it is.
+    std::atomic<uint64_t> g_loadBusyNs{0};  // at work: executing chunks, presenting
+    std::atomic<int64_t> g_loadOldestNs{0}; // when the oldest chunk still waiting was published (0: none waits)
+
+    int64_t loadNowNs() // (the clock of m_pendingSince)
+    {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
     bool discardDraws()
     {
         static const bool discard = []
@@ -125,6 +135,17 @@ namespace
     }
 }
 
+uint64_t ps2x::gsload::busyNs()
+{
+    return g_loadBusyNs.load(std::memory_order_relaxed);
+}
+
+int64_t ps2x::gsload::behindNs()
+{
+    const int64_t oldest = g_loadOldestNs.load(std::memory_order_relaxed);
+    return oldest != 0 ? std::max<int64_t>(loadNowNs() - oldest, 0) : 0;
+}
+
 GSThreadedBackend::GSThreadedBackend(std::unique_ptr<GSRasterBackend> inner)
     : m_inner(std::move(inner))
 {
@@ -149,6 +170,7 @@ GSThreadedBackend::~GSThreadedBackend()
         m_stop = true;
         m_pending.clear();
         m_pendingSince.clear();
+        g_loadOldestNs.store(0, std::memory_order_relaxed);
     }
     m_workCv.notify_all();
     if (m_worker.joinable())
@@ -313,6 +335,8 @@ void GSThreadedBackend::PublishLocked()
             m_doneCv.wait_for(lock, std::chrono::milliseconds(1));
         m_pending.push_back(std::move(m_open));
         m_pendingSince.push_back(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+        if (m_pendingSince.size() == 1u)
+            g_loadOldestNs.store(m_pendingSince.front(), std::memory_order_relaxed);
         ++m_published;
         if (!m_spare.empty())
         {
@@ -377,8 +401,10 @@ void GSThreadedBackend::WorkerLoop()
                 {
                     lock.unlock();
                     {
+                        const int64_t from = loadNowNs();
                         std::lock_guard<std::mutex> exec(m_execMutex);
                         m_presentWaitUs = m_inner ? m_inner->PresentPoll() : -1;
+                        g_loadBusyNs.fetch_add(static_cast<uint64_t>(std::max<int64_t>(loadNowNs() - from, 0)), std::memory_order_relaxed);
                     }
                     lock.lock();
                     continue;
@@ -394,6 +420,7 @@ void GSThreadedBackend::WorkerLoop()
             m_pending.pop_front();
             if (!m_pendingSince.empty())
                 m_pendingSince.pop_front();
+            g_loadOldestNs.store(m_pendingSince.empty() ? 0 : m_pendingSince.front(), std::memory_order_relaxed);
         }
         {
             // PS2X_GS_TEST_HITCH=<ms>:<seconds> (a test): this thread stops for <ms> every <seconds>, as a shader
@@ -416,16 +443,17 @@ void GSThreadedBackend::WorkerLoop()
         {
             // PS2X_GS_THREAD_STATS=1: how much of its time this thread spends executing chunks, every 5 seconds.
             static const bool stats = std::getenv("PS2X_GS_THREAD_STATS") != nullptr;
-            const auto t0 = stats ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+            const auto t0 = std::chrono::steady_clock::now();
             std::lock_guard<std::mutex> exec(m_execMutex);
             Execute(chunk, draw);
             m_presentWaitUs = m_inner->PresentPoll();
+            const auto t1 = std::chrono::steady_clock::now();
+            g_loadBusyNs.fetch_add(static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count()), std::memory_order_relaxed);
             if (stats)
             {
                 static double busyMs = 0.0, longestMs = 0.0;
                 static uint64_t chunks = 0;
                 static auto windowStart = t0;
-                const auto t1 = std::chrono::steady_clock::now();
                 const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
                 busyMs += ms;
                 longestMs = std::max(longestMs, ms);

@@ -397,6 +397,40 @@ the camera and every object moved part of the way from the previous frame to thi
   left has fallen by a sixth. Where the time goes: `PS2X_VU1_PROFILE=1` prints the host's time by VU1 program.
   In map-heavy places two programs take over 90% of it: 0x1b90 (the map's batches, some 350 a frame) and 0x4b0
   (models). Writing these two natively (`ps2_vu1_native.h`) would make every run shorter; not done.
+- **The rate also goes by the renderer's thread (2026-12-14, GitHub issue 7: stutter at a nest of creatures on a
+  240 Hz screen).** The rules above know the processor's side of a picture: the game's run and the passes. The
+  other side is the renderer's thread ("GSThread"), which does every draw of every picture alone. The view into
+  the first nest of the Insect Area is some 3,000 draws a picture where the hub has 780. At 240 Hz, four pictures
+  a field, that thread had more to do than time to do it in, nothing knew of it, its queue grew to its limit (the
+  oldest chunk 150 ms old) and from there the game itself is held: fields 60 to 240 ms late several times a
+  second, the time under `vblank handling` in the `[stutter]` lines, now and then a 100 ms wait of the workers.
+  At 144 and 60 Hz the same view does not stall, and shadows, filtering and FXAA make no difference to it.
+  - `runtime/gs/gs_thread_load.h` gives the thread's working time (a running sum, added as each chunk is done)
+    and how long the oldest chunk in its queue has waited.
+  - Fewer pictures (one more refresh for each) when the oldest chunk has waited 20 ms or more and not 5 ms less
+    than a frame before, four frames in a row (60 ms counts double), while the thread is at work half of the time
+    or more. At that nest with the view turning, the rule off: at 144 Hz under 5 ms in 99% of the frames; at 240 Hz
+    17 to 25 ms for five to seven frames whenever the nest comes into view, then up to the limit. What does not
+    count: a single stop of the thread (a shader compiled for the first time: it is behind but catching up), a
+    long stop (its working share falls while it stands inside one chunk), and the twenty frames after a break in
+    the frames (a loading screen, a menu: after a load the thread is 20 to 90 ms behind for some ten frames with
+    the loading's own work). After a step, ten frames pass before the next: the pictures already planned are
+    still on their way.
+  - More pictures again after two seconds in which the working share, taken up to the faster rate's pictures, is
+    no more than 70% and nothing waits. Where the faster rate then lasts less than ten seconds, the next try waits
+    twice as long (up to 32 s): a rate that comes and goes shows more than the slower one.
+  - A rate chosen in the menu ("In-between pictures") is kept whatever the renderer says.
+  - In the renderer (`GSRenderer::PresentPoll`): a picture left out because it is past its time still sends the
+    Vulkan command buffer to the graphics card. Only a present did; so while the thread was behind and every
+    picture was left out, a quarter of a second of draws lay in one command buffer with the card idle, and the
+    thread, short of time as it was, then waited 40 to 70 ms for the card (`PS2X_VK_WAIT_LOG`). The same loop made
+    the first frames after a load slower: presents of 50 to 114 ms there are gone with it.
+  - Measured in hidden runs with a made-up 240 Hz screen (`STAR_REFRESH_HZ=240`; no such screen was at hand), the
+    view turning in the nest's doorway: 9 stalls in 30 s before; 2 with the command buffer sent alone; none in
+    45 s with both, the rate at 120 a second while the nest is in view and the renderer about 60 ms behind at the
+    most. At 144 and 60 Hz and in the hub at 240 Hz the rate does not change.
+    `STAR_SMOOTH_RENDERER=0` and `PS2X_PCSX2_KEPT_KICK=0` switch the two parts off; `STAR_SMOOTH_RENDERER_LOG=1`
+    prints the readings of every frame. Each change of the rate by this rule is a `[smooth]` line in the log.
 - **A frame's passes run on helper threads (`runtime/ps2_pass_helpers.h`, since 2026-11-29).** One thread did the
   game's own run of a frame and every pass after it; where a run takes 8 ms, five do not fit in a frame of 33.
   Now each pass runs on a helper thread with a VIF1 and a VU1 of its own, and the worker hands their GIF packets

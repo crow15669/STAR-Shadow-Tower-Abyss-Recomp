@@ -5497,6 +5497,17 @@ void GSDeviceVK::ExecuteCommandBuffer(bool wait_for_completion)
 	ExecuteCommandBuffer(GetWaitType(wait_for_completion, GSConfig.HWSpinCPUForReadbacks));
 }
 
+// pcsx2gs (STAR 2026-12-14): the command buffer in the making goes to the graphics card now, and nobody waits for it
+// (GSRenderer::PresentPoll, where pictures are left out and no present sends it). Nothing with another device.
+namespace pcsx2gs
+{
+	void KickVulkanCommands()
+	{
+		if (g_gs_device && g_gs_device->GetRenderAPI() == RenderAPI::Vulkan)
+			GSDeviceVK::GetInstance()->ExecuteCommandBuffer(false);
+	}
+}
+
 void GSDeviceVK::ExecuteCommandBuffer(bool wait_for_completion, const char* reason, ...)
 {
 	std::va_list ap;
