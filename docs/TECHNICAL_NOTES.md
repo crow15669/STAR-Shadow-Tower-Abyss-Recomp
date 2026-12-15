@@ -1048,7 +1048,10 @@ Switches used most (environment variables; hundreds more are named in code comme
 
 The play log is the first thing to read in any report: a `[stutter]` line for every late vblank says where the
 time went, the `controls (...)` line lists the bindings in use, and the start of it names the graphics card, its
-driver and the screen. The program writes it itself (`src/star/play_log.cpp`) to `logs/play_last.log` next to
+driver and the screen. A single hold of the renderer's thread of 150 ms or more has a line of its own (since 0.9.6:
+`[gs] the renderer's thread was held for <n> ms ...`); what held it is in the line before it, if that is one of `[vk-wait]` (over
+100 ms of waiting for the graphics card) or `[vk-build]` (a new shader that took over 100 ms). `PS2X_GS_OP_LOG=<ms>`
+names the operation, `PS2X_GS_TEST_HITCH=<ms>:<seconds>` makes such holds. The program writes the log itself (`src/star/play_log.cpp`) to `logs/play_last.log` next to
 STAR.exe whenever its output is not already taken by a script or a test, keeps the three runs before, stops at 20 MB
 and prints file names without their folders (logs get posted in public; a folder can hold a person's name). Keep
 that rule when adding a log line: `star::logName(path)`.

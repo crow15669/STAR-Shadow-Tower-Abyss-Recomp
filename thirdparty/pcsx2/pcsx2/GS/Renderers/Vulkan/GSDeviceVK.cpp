@@ -1318,10 +1318,10 @@ void GSDeviceVK::ScanForCommandBufferCompletion()
 void GSDeviceVK::WaitForCommandBufferCompletion(u32 index)
 {
 	// pcsx2gs (STAR, a diagnostic): PS2X_VK_WAIT_LOG=<ms> prints the waits for the GPU that took longer than that,
-	// with how far the command buffer waited for lies behind the one being recorded.
+	// with how far the command buffer waited for lies behind the one being recorded. 100 unless set; 0: off.
 	static const double s_wait_log = [] {
 		const char* value = std::getenv("PS2X_VK_WAIT_LOG");
-		return (value && *value) ? std::atof(value) : 0.0;
+		return (value && *value) ? std::atof(value) : 100.0;
 	}();
 	const auto wait_start = s_wait_log > 0.0 ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 	// Wait for this command buffer to be completed.
@@ -5338,7 +5338,12 @@ VkPipeline GSDeviceVK::GetTFXPipeline(const PipelineSelector& p)
 	if (it != m_tfx_pipelines.end())
 		return it->second;
 
+	// pcsx2gs (STAR): one that takes long is said in the log (the game can stand still with it).
+	const auto build_start = std::chrono::steady_clock::now();
 	VkPipeline pipeline = CreateTFXPipeline(p);
+	const double build_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - build_start).count();
+	if (build_ms > 100.0)
+		std::fprintf(stderr, "[vk-build] a new shader took %.0f ms to build%c", build_ms, 10);
 	m_tfx_pipelines.emplace(p, pipeline);
 	if (pipeline != VK_NULL_HANDLE)
 		m_warm_list.Learn(&p); // pcsx2gs (Kamite): now in the caches

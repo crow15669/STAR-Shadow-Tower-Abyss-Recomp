@@ -423,31 +423,46 @@ void GSThreadedBackend::WorkerLoop()
             g_loadOldestNs.store(m_pendingSince.empty() ? 0 : m_pendingSince.front(), std::memory_order_relaxed);
         }
         {
-            // PS2X_GS_TEST_HITCH=<ms>:<seconds> (a test): this thread stops for <ms> every <seconds>, as a shader
-            // compile does, to see what the rest of the program does meanwhile.
-            static const std::pair<int, int> hitch = []
-            {
-                int ms = 0, every = 0;
-                if (const char *v = std::getenv("PS2X_GS_TEST_HITCH"))
-                    if (std::sscanf(v, "%d:%d", &ms, &every) != 2)
-                        ms = every = 0;
-                return std::make_pair(ms, every);
-            }();
-            static auto last = std::chrono::steady_clock::now();
-            if (hitch.first > 0 && hitch.second > 0 && std::chrono::steady_clock::now() - last >= std::chrono::seconds(hitch.second))
-            {
-                std::this_thread::sleep_for(std::chrono::milliseconds(hitch.first));
-                last = std::chrono::steady_clock::now();
-            }
-        }
-        {
             // PS2X_GS_THREAD_STATS=1: how much of its time this thread spends executing chunks, every 5 seconds.
             static const bool stats = std::getenv("PS2X_GS_THREAD_STATS") != nullptr;
             const auto t0 = std::chrono::steady_clock::now();
             std::lock_guard<std::mutex> exec(m_execMutex);
+            const auto tExec = std::chrono::steady_clock::now();
+            {
+                // PS2X_GS_TEST_HITCH=<ms>:<seconds> (a test): this thread stops for <ms> every <seconds>, as a shader
+                // compile does, to see what the rest of the program does meanwhile.
+                static const std::pair<int, int> hitch = []
+                {
+                    int ms = 0, every = 0;
+                    if (const char *v = std::getenv("PS2X_GS_TEST_HITCH"))
+                        if (std::sscanf(v, "%d:%d", &ms, &every) != 2)
+                            ms = every = 0;
+                    return std::make_pair(ms, every);
+                }();
+                static auto last = std::chrono::steady_clock::now();
+                if (hitch.first > 0 && hitch.second > 0 && std::chrono::steady_clock::now() - last >= std::chrono::seconds(hitch.second))
+                {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(hitch.first));
+                    last = std::chrono::steady_clock::now();
+                }
+            }
             Execute(chunk, draw);
             m_presentWaitUs = m_inner->PresentPoll();
             const auto t1 = std::chrono::steady_clock::now();
+            // STAR 2026-12-15: a single long hold of this thread is said in the ordinary play log (the game stands
+            // still with it from 150 ms on, PublishLocked). What held it: a line "[vk-wait]" (the graphics card) or
+            // "[vk-build]" (a new shader) of GSDeviceVK.cpp just before it, or neither. Not the device's opening.
+            {
+                static const auto firstChunk = t0;
+                static int said = 0;
+                const double heldMs = std::chrono::duration<double, std::milli>(t1 - t0).count();
+                if (heldMs >= 150.0 && t0 - firstChunk > std::chrono::seconds(5) && said < 40)
+                {
+                    ++said;
+                    std::fprintf(stderr, "[gs] the renderer's thread was held for %.0f ms at one piece of the drawing (%.0f ms of it before its start)%c", heldMs,
+                                 std::chrono::duration<double, std::milli>(tExec - t0).count(), 10);
+                }
+            }
             g_loadBusyNs.fetch_add(static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count()), std::memory_order_relaxed);
             if (stats)
             {
