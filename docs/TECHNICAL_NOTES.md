@@ -987,6 +987,10 @@ list), Creature Spawner (where the view meets the ground). They call the game's 
 - **People (NPCs) cannot be spawned:** their record format was not worked out.
 - The IPU can hold more unconsumed input than its register can state while a command waits (logged once a run; no
   loss seen in the movies).
+- **The movies are heavy:** their decoding (the game's own and the IPU's) takes 74 to 85% of one core on a fast
+  processor, with no single part that stands out. A much slower processor, or a PC whose every core is busy (a
+  compiler at work: 42 and 34 fields a second where it should be 60), plays them slowly, with `[stutter]` lines in
+  which every named part is near 0. Nothing is lost by it but the pace.
 
 ## 7. Hard limits
 
@@ -1061,9 +1065,12 @@ Switches used most (environment variables; hundreds more are named in code comme
 The play log is the first thing to read in any report: a `[stutter]` line for every late vblank says where the
 time went, the `controls (...)` line lists the bindings in use, and the start of it names the graphics card, its
 driver and the screen. A single hold of the renderer's thread of 150 ms or more has a line of its own (since 0.9.6:
-`[gs] the renderer's thread was held for <n> ms ...`); what held it is in the line before it, if that is one of `[vk-wait]` (over
-100 ms of waiting for the graphics card) or `[vk-build]` (a new shader that took over 100 ms). `PS2X_GS_OP_LOG=<ms>`
-names the operation, `PS2X_GS_TEST_HITCH=<ms>:<seconds>` makes such holds. The program writes the log itself (`src/star/play_log.cpp`) to `logs/play_last.log` next to
+`[gs] the renderer's thread was held for <n> ms ...`); what held it is in the line before it, if that is one of
+`[vk-wait]` (over 100 ms of waiting for the graphics card) or `[vk-build]` (new shaders that took over 100 ms
+together). A hold made of many short pieces has no `[gs]` line, only the `[stutter]` line. New shaders mostly come
+that way: some 13 ms each, sixteen in a row where a new scene first comes into view on a PC (measured with an empty
+cache, `PS2X_PCSX2_SHADER_CACHE_DIR=<empty folder>`: the game held for 0.2 s, once). `PS2X_GS_OP_LOG=<ms>` names the
+operation, `PS2X_GS_TEST_HITCH=<ms>:<seconds>` makes such holds. The program writes the log itself (`src/star/play_log.cpp`) to `logs/play_last.log` next to
 STAR.exe whenever its output is not already taken by a script or a test, keeps the three runs before, stops at 20 MB
 and prints file names without their folders (logs get posted in public; a folder can hold a person's name). Keep
 that rule when adding a log line: `star::logName(path)`.

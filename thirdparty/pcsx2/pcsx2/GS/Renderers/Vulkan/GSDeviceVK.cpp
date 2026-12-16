@@ -5338,12 +5338,26 @@ VkPipeline GSDeviceVK::GetTFXPipeline(const PipelineSelector& p)
 	if (it != m_tfx_pipelines.end())
 		return it->second;
 
-	// pcsx2gs (STAR): one that takes long is said in the log (the game can stand still with it).
+	// pcsx2gs (STAR): said in the log where the new ones of a second take over 100 ms together (the game can stand
+	// still with it). Mostly it is a bunch: some 13 ms each, sixteen in a row where a new scene comes into view.
 	const auto build_start = std::chrono::steady_clock::now();
 	VkPipeline pipeline = CreateTFXPipeline(p);
 	const double build_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - build_start).count();
-	if (build_ms > 100.0)
-		std::fprintf(stderr, "[vk-build] a new shader took %.0f ms to build%c", build_ms, 10);
+	{
+		static std::chrono::steady_clock::time_point s_from{};
+		static double s_ms = 0.0;
+		static u32 s_count = 0;
+		if (build_start - s_from > std::chrono::seconds(1))
+		{
+			s_from = build_start;
+			s_ms = 0.0;
+			s_count = 0;
+		}
+		s_count++;
+		if (s_ms <= 100.0 && s_ms + build_ms > 100.0)
+			std::fprintf(stderr, "[vk-build] new shaders: %u took %.0f ms to build so far, within a second%c", s_count, s_ms + build_ms, 10);
+		s_ms += build_ms;
+	}
 	m_tfx_pipelines.emplace(p, pipeline);
 	if (pipeline != VK_NULL_HANDLE)
 		m_warm_list.Learn(&p); // pcsx2gs (Kamite): now in the caches
