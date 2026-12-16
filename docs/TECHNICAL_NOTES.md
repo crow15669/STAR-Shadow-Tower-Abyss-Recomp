@@ -784,6 +784,16 @@ host now asks for that file before it ends (the renderer option `flush_caches`, 
 such a crash: Windows' Application log and `C:\ProgramData\Microsoft\Windows\WER\ReportArchive` give the module and
 offset, and dbghelp names the line from the .pdb beside the DLL.
 
+### The icon and the name (since 0.9.6)
+
+`src/star/star.rc.in` is STAR.exe's resource file; CMake fills in the version from `kVersion` (play_log.h). The icon is
+named `GLFW_ICON` in it: GLFW looks for that name in the program and gives it to the window, and Windows shows the
+first icon of the file for the file itself, so one picture does both. It shows the sign the game is known by (the spike
+with three arms on each side), drawn anew with no data of the game's: `tools/make_icon.py` draws each size on its own
+pixel grid and writes `src/star/star.ico`; run it again only to change the drawing. The window's title is `kTitle` in main.cpp. The file's details carry the name "Shadow Tower Abyss"
+(description and product): programs that list games or name recordings take it from there, and one that finds
+nothing there can fall back on the folder's name.
+
 ### Widescreen and field of view (`widescreen`, `fov`; since 0.9.2)
 
 - **Widescreen** is the game's own mode 1: `screenModeHook` answers 1 for the options' screen byte, and the renderer

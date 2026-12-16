@@ -75,7 +75,7 @@ void registerGeneratedVu1Programs(); // generated/vu1/vu1_programs.cpp (VU1 micr
 
 namespace
 {
-    constexpr const char *kTitle = "STAR: Shadow Tower Abyss";
+    constexpr const char *kTitle = "Shadow Tower Abyss"; // the window's
     constexpr const char *kSerial = "SLPS-25217";
     constexpr const char *kBootElf = "SLPS_252.17";
     constexpr const char *kBootCnfLine = "cdrom0:\\SLPS_252.17;1";
@@ -909,7 +909,7 @@ int main(int argc, char *argv[])
     if (seconds > 0)
         startTimeLimit(seconds);
 
-    say(std::string(kTitle) + ", version " + star::kVersion + "; disc image " + star::logName(iso));
+    say(std::string("STAR: Shadow Tower Abyss, version ") + star::kVersion + "; disc image " + star::logName(iso));
     // a hidden (test) run uses the program's own defaults, whatever the player has chosen (STAR_TEST_SETTINGS=1: reads
     // the file all the same, to test the file's names)
     const bool readSettings = !hidden || std::getenv("STAR_TEST_SETTINGS") != nullptr;
