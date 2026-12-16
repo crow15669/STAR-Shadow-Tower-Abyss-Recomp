@@ -428,7 +428,9 @@ the camera and every object moved part of the way from the previous frame to thi
   - Measured in hidden runs with a made-up 240 Hz screen (`STAR_REFRESH_HZ=240`; no such screen was at hand), the
     view turning in the nest's doorway: 9 stalls in 30 s before; 2 with the command buffer sent alone; none in
     45 s with both, the rate at 120 a second while the nest is in view and the renderer about 60 ms behind at the
-    most. At 144 and 60 Hz and in the hub at 240 Hz the rate does not change.
+    most. At 144 and 60 Hz and in the hub at 240 Hz the rate did not change in these runs. Played on a real
+    144 Hz screen (2026-12-15, the same maps among others): no stutter seen; the rule stepped in once, for three
+    seconds. Not seen on a real 240 Hz screen yet.
     `STAR_SMOOTH_RENDERER=0` and `PS2X_PCSX2_KEPT_KICK=0` switch the two parts off; `STAR_SMOOTH_RENDERER_LOG=1`
     prints the readings of every frame. Each change of the rate by this rule is a `[smooth]` line in the log.
 - **A frame's passes run on helper threads (`runtime/ps2_pass_helpers.h`, since 2026-11-29).** One thread did the
