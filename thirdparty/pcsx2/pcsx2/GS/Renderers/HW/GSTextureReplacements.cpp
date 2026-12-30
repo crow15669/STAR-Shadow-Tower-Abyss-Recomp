@@ -483,7 +483,9 @@ void GSTextureReplacements::ReloadReplacementMap()
 	{
 		const size_t before = files.size();
 		FileSystem::FindFiles(first.c_str(), "*", FILESYSTEM_FIND_FILES | FILESYSTEM_FIND_HIDDEN_FILES | FILESYSTEM_FIND_RECURSIVE | FILESYSTEM_FIND_KEEP_ARRAY, &files);
-		std::fprintf(stderr, "[pcsx2-gs] %zu replacement textures in %s (ahead of the pack)\n", files.size() - before, first.c_str());
+		// STAR: the folder's own name only, here and below: the log gets posted, and a path can hold a person's name.
+		std::fprintf(stderr, "[pcsx2-gs] %zu replacement textures in %s (ahead of the pack)\n", files.size() - before,
+			std::string(Path::GetFileName(first)).c_str());
 	}
 	FileSystem::FindFiles(replacement_dir.c_str(), "*", FILESYSTEM_FIND_FILES | FILESYSTEM_FIND_HIDDEN_FILES | FILESYSTEM_FIND_RECURSIVE | FILESYSTEM_FIND_KEEP_ARRAY, &files);
 	// pcsx2gs (Kamite): more replacement folders from the host, e.g. a character mod's own textures.
@@ -491,7 +493,8 @@ void GSTextureReplacements::ReloadReplacementMap()
 	{
 		const size_t before = files.size();
 		FileSystem::FindFiles(extra.c_str(), "*", FILESYSTEM_FIND_FILES | FILESYSTEM_FIND_HIDDEN_FILES | FILESYSTEM_FIND_RECURSIVE | FILESYSTEM_FIND_KEEP_ARRAY, &files);
-		std::fprintf(stderr, "[pcsx2-gs] %zu replacement textures in %s\n", files.size() - before, extra.c_str());
+		std::fprintf(stderr, "[pcsx2-gs] %zu replacement textures in %s\n", files.size() - before,
+			std::string(Path::GetFileName(extra)).c_str());
 	}
 	if (FileSystem::FileExists(replacement_zip.c_str()))
 	{
@@ -807,13 +810,14 @@ std::optional<GSTextureReplacements::ReplacementTexture> GSTextureReplacements::
 		{
 			// Kamite: a file gone since it was listed (removed or renamed while running) is skipped, not read from a
 			// null FILE (the C runtime's invalid-parameter crash, Nov 13).
-			Console.Warning("Replacement texture %s is gone", file.path.c_str());
+			Console.Warning("Replacement texture %s is gone", std::string(Path::GetFileName(file.path)).c_str());
 			return std::nullopt;
 		}
 		CFile cfile(fp.get());
-		if (!loader(cfile, file.path.c_str(), &rtex, only_base_image))
+		const std::string name(Path::GetFileName(file.path)); // (for messages only, the loader's too)
+		if (!loader(cfile, name.c_str(), &rtex, only_base_image))
 		{
-			Console.Warning("Failed to load replacement texture %s", file.path.c_str());
+			Console.Warning("Failed to load replacement texture %s", name.c_str());
 			return std::nullopt;
 		}
 	}
