@@ -99,8 +99,8 @@ that video, in three sizes.
 
 1. Download a pack and unzip it. STAR cannot read a pack that is still a zip.
 2. Put the unzipped folder into the `textures` folder next to `STAR.exe` (make that folder if it is not there).
-3. Start STAR. **HD textures** now shows under Graphics, in the launcher and in the F2 menu, and is on. Without a pack
-   the switch does not show.
+3. Start STAR. **Evgesha's HD Texture Pack** now shows under Graphics, in the launcher and in the F2 menu, and is on.
+   Without a pack the switch does not show.
 
 The bigger the pack, the more memory it takes, on the graphics card too. If the game no longer runs smoothly, use a
 smaller size of the pack. The letters of the English translation are not part of the pack and stay as they are.

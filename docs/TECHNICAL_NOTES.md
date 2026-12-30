@@ -797,7 +797,8 @@ switched while playing: every texture held is let go and comes back as the other
 
 - The path must have backslashes: the renderer lists the folder by Windows' long-path form, which knows no others.
 - Zips are not read (`compat/zip.h`): a pack must be unpacked.
-- Not part of the presets: whoever puts a pack in wants to see it.
+- Not part of the presets: whoever puts a pack in wants to see it. The switch is called "Evgesha's HD Texture Pack",
+  after the only pack known; any other pack in the folder works by the same switch.
 - A texture is read on a worker thread when the game first draws it; until it is there the game's own shows. After a
   load all of a scene's were there after 0.3 to 1.6 seconds (the full 4 GB pack, three to six test runs at once).
 - **Memory.** PCSX2 keeps every image it has read in main memory until the end. The full pack is 8.4 GB of them

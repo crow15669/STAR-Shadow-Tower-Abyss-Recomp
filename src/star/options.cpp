@@ -54,8 +54,9 @@ namespace star::options
             t.push_back({"fxaa", Page::Graphics, "Picture", "FXAA", "Smooths the jagged edges that are left. Softens the picture slightly.", kOnOff,
                          true, "on", {"off", "on", "on"}});
             // (2026-12-30, after players asked, issue 8: star/texture_pack.h. The user's word: shown only when a pack is
-            // there. Not part of the presets: whoever puts a pack in wants to see it.)
-            t.push_back({"hd_textures", Page::Graphics, "Picture", "HD textures",
+            // there, and called by the name of the only pack there is. Not part of the presets: whoever puts it in wants
+            // to see it.)
+            t.push_back({"hd_textures", Page::Graphics, "Picture", "Evgesha's HD Texture Pack",
                          "Shows the texture pack in your textures folder instead of the game's own textures.", kOnOff, true,
                          "on", {nullptr, nullptr, nullptr}, false, {}, nullptr, &texture_pack::installed});
             // (2026-12-02, the user's: in the launcher too. They were test switches of the F2 menu, not saved, and off.)
