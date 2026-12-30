@@ -60,6 +60,7 @@ namespace star::options
         bool startOnly = false;       // read once at start-up (the F2 menu says it takes effect at the next start)
         Slider slider = {};
         const char *onlyWith = nullptr; // shown only while this option is "on" (In-between pictures: Framerate Unlocked)
+        bool (*onlyIf)() = nullptr;     // shown only while this says so (HD textures: a texture pack is there)
     };
 
     const std::vector<Option> &table();

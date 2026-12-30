@@ -5,6 +5,7 @@
 #include "common/Buffer.h"
 #include "common/Console.h"
 #include "common/HashCombine.h"
+#include "common/HostSys.h"
 #include "common/FileSystem.h"
 #include "common/Path.h"
 #include "common/StringUtil.h"
@@ -172,6 +173,14 @@ namespace GSTextureReplacements
 	static void SnapAlpha(ReplacementTexture& rtex, const AlphaLevels& levels, const AlphaCover* cover);
 	static void ApplyOriginalAlpha(const TextureName& name, ReplacementTexture& rtex);
 	static std::mutex s_replacement_texture_cache_mutex;
+
+	/// pcsx2gs (STAR 2026-12-30): PCSX2 keeps every replacement image it has read in main memory, for the whole session.
+	/// Shadow Tower Abyss's pack at its full size is 8.4 GB of them unpacked. Past the limit (an eighth of the PC's
+	/// memory, 512 MB to 3 GB; PS2X_PCSX2_TEXTURE_MEMORY=<MB>) the ones unused for longest go, and are read from the
+	/// file again when the game next needs them. What is on the graphics card is not touched.
+	static u64 s_replacement_use_count = 0;
+	static size_t ReplacementBytes(const ReplacementTexture& rtex);
+	static void TrimReplacementCache();
 
 	/// List of textures that are pending asynchronous load. Second element is whether we're only precaching.
 	static std::unordered_map<TextureName, bool> s_pending_async_load_textures;
@@ -634,6 +643,7 @@ GSTexture* GSTextureReplacements::LookupReplacementTexture(const GSTextureCache:
 		if (it != s_replacement_texture_cache.end())
 		{
 			// replacement is cached, can immediately upload to host GPU
+			it->second.last_used = ++s_replacement_use_count;
 			ApplyOriginalAlpha(name, it->second);
 			*alpha_minmax = it->second.alpha_minmax;
 			return CreateReplacementTexture(it->second, mipmap);
@@ -660,6 +670,7 @@ GSTexture* GSTextureReplacements::LookupReplacementTexture(const GSTextureCache:
 		// insert into cache
 		std::unique_lock<std::mutex> lock(s_replacement_texture_cache_mutex);
 		ReplacementTexture& rtex = s_replacement_texture_cache.emplace(name, std::move(replacement.value())).first->second;
+		rtex.last_used = ++s_replacement_use_count;
 		ApplyOriginalAlpha(name, rtex);
 
 		// and upload to gpu
@@ -1078,6 +1089,8 @@ void GSTextureReplacements::ProcessAsyncLoadedTextures()
 {
 	// this holds the lock while doing the upload, but it should be reasonably quick
 	std::unique_lock<std::mutex> lock(s_replacement_texture_cache_mutex);
+	if (s_async_loaded_textures.empty())
+		return;
 	for (const auto& [name, mipmap] : s_async_loaded_textures)
 	{
 		// no longer pending!
@@ -1098,11 +1111,64 @@ void GSTextureReplacements::ProcessAsyncLoadedTextures()
 			continue;
 
 		// upload and inject into TC
+		it->second.last_used = ++s_replacement_use_count;
 		GSTexture* tex = CreateReplacementTexture(it->second, mipmap);
 		if (tex)
 			g_texture_cache->InjectHashCacheTexture(HashCacheKeyFromTextureName(name), tex, it->second.alpha_minmax);
 	}
 	s_async_loaded_textures.clear();
+	TrimReplacementCache();
+}
+
+size_t GSTextureReplacements::ReplacementBytes(const ReplacementTexture& rtex)
+{
+	size_t bytes = rtex.data.size();
+	for (const auto& mip : rtex.mips)
+		bytes += mip.data.size();
+	return bytes;
+}
+
+// with s_replacement_texture_cache_mutex held and s_async_loaded_textures empty (all of them are on the card)
+void GSTextureReplacements::TrimReplacementCache()
+{
+	static const size_t s_limit = []() {
+		if (const char* value = std::getenv("PS2X_PCSX2_TEXTURE_MEMORY"); value && std::atoi(value) > 0)
+			return static_cast<size_t>(std::atoi(value)) << 20;
+		return static_cast<size_t>(std::clamp<u64>(GetPhysicalMemory() / 8, 512ull << 20, 3072ull << 20));
+	}();
+	static const bool s_log = std::getenv("PS2X_PCSX2_TEXTURE_LOG") != nullptr;
+
+	size_t total = 0;
+	for (const auto& it : s_replacement_texture_cache)
+		total += ReplacementBytes(it.second);
+	size_t dropped = 0;
+	if (total > s_limit)
+	{
+		std::vector<std::pair<u64, TextureName>> oldest;
+		oldest.reserve(s_replacement_texture_cache.size());
+		for (const auto& it : s_replacement_texture_cache)
+			oldest.emplace_back(it.second.last_used, it.first);
+		std::sort(oldest.begin(), oldest.end(), [](const auto& lhs, const auto& rhs) { return lhs.first < rhs.first; });
+		// (a tenth below the limit, so that this is not done for every image from here on)
+		const size_t enough = s_limit - s_limit / 10;
+		for (const auto& [used, name] : oldest)
+		{
+			if (total <= enough)
+				break;
+			const auto it = s_replacement_texture_cache.find(name);
+			total -= ReplacementBytes(it->second);
+			s_replacement_texture_cache.erase(it);
+			dropped++;
+		}
+	}
+	if (s_log)
+	{
+		std::fprintf(stderr, "[pcsx2-gs] replacement images: %zu in memory, %zu MB (limit %zu); on the card %llu MB; "
+							 "%zu dropped; %zu still to read\n",
+			s_replacement_texture_cache.size(), total >> 20, s_limit >> 20,
+			static_cast<unsigned long long>(g_texture_cache->GetHashCacheReplacementMemoryUsage() >> 20), dropped,
+			s_pending_async_load_textures.size());
+	}
 }
 
 void GSTextureReplacements::DumpTexture(const GSTextureCache::HashCacheKey& hash, const GIFRegTEX0& TEX0,

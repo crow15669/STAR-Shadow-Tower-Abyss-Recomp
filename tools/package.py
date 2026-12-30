@@ -3,7 +3,8 @@
     python -I tools/package.py [--name STAR-windows-x64]
 
 Output: build/release/<name>/ and build/release/<name>.zip. In it: the program (STAR.exe and its DLLs, resources),
-the settings file at its defaults, the README, the licence and the third-party licences. Nothing of the game, no
+the settings file at its defaults, the README, the "textures" folder with its note, the licence and the third-party
+licences. Nothing of the game, no
 logs, saves, caches or debug files. (The program writes its own log: no start script is needed.)
 
 Run it in a clean checkout: it refuses a settings file that holds somebody's own disc image, preset or controls.
@@ -50,6 +51,9 @@ def main(args):
     (out / "STAR settings.ini").write_bytes(settings_text().encode("utf-8"))
     shutil.copy2(ROOT / "README.md", out / "README.md")
     shutil.copy2(ROOT / "LICENSE", out / "LICENSE.txt")
+    (out / "textures").mkdir()  # where a player's texture pack goes, with a note that says so
+    note = (ROOT / "docs" / "texture_packs.txt").read_text(encoding="utf-8")
+    (out / "textures" / "How to add a texture pack.txt").write_bytes(note.replace("\n", "\r\n").encode("utf-8"))
     shutil.copytree(ROOT / "docs" / "licenses", out / "licenses")
     shutil.copy2(ROOT / "runtime" / "LICENSE", out / "licenses" / "PS2Recomp-GPL-3.0.md")
     shutil.copy2(ROOT / "thirdparty" / "pcsx2" / "COPYING.GPLv3", out / "licenses" / "PCSX2-GPL-3.0.txt")

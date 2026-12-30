@@ -1,5 +1,7 @@
 #include "star/options.h"
 
+#include "star/texture_pack.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -51,6 +53,11 @@ namespace star::options
                          kOnOff, true, "off", {"off", "off", "on"}});
             t.push_back({"fxaa", Page::Graphics, "Picture", "FXAA", "Smooths the jagged edges that are left. Softens the picture slightly.", kOnOff,
                          true, "on", {"off", "on", "on"}});
+            // (2026-12-30, after players asked, issue 8: star/texture_pack.h. The user's word: shown only when a pack is
+            // there. Not part of the presets: whoever puts a pack in wants to see it.)
+            t.push_back({"hd_textures", Page::Graphics, "Picture", "HD textures",
+                         "Shows the texture pack in your textures folder instead of the game's own textures.", kOnOff, true,
+                         "on", {nullptr, nullptr, nullptr}, false, {}, nullptr, &texture_pack::installed});
             // (2026-12-02, the user's: in the launcher too. They were test switches of the F2 menu, not saved, and off.)
             t.push_back({"trilinear_filtering", Page::Graphics, "Picture", "Trilinear filtering",
                          "Textures blend into smaller copies of themselves with distance, so far-off floors and walls shimmer "

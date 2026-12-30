@@ -2,6 +2,7 @@
 #include "star/options.h"
 #include "star/bindings.h"
 #include "star/debug_menu.h"
+#include "star/texture_pack.h"
 
 #include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/ps2_display_options.h"
@@ -62,6 +63,7 @@ namespace star
                 {"fullscreen", s.fullscreen.load() ? "on" : "off"},
                 {"widescreen", s.wideScreen.load() ? "on" : "off"},
                 {"fxaa", s.fxaa.load() ? "on" : "off"},
+                {"hd_textures", s.hdTextures.load() ? "on" : "off"},
                 {"trilinear_filtering", s.trilinear.load() ? "on" : "off"},
                 {"anisotropic_filtering", s.anisotropic.load() ? "on" : "off"},
                 {"smooth_60fps", s.smooth60.load() ? "on" : "off"},
@@ -261,6 +263,13 @@ namespace star
                     {
                         s.fxaa.store(fxaa);
                         GSPcsx2Backend::SetOption("fxaa", fxaa ? "1" : "0");
+                        changed = true;
+                    }
+                    bool textures = s.hdTextures.load();
+                    if (texture_pack::installed() && page.toggle("hd_textures", textures))
+                    {
+                        s.hdTextures.store(textures);
+                        texture_pack::show(textures);
                         changed = true;
                     }
                     bool trilinear = s.trilinear.load(); // (the renderer's TriFilter: 2 forced, -1 as the game asks)
@@ -854,6 +863,9 @@ namespace star
             const char *anisotropy = std::getenv("PS2X_PCSX2_ANISOTROPY");
             s.anisotropic.store(anisotropy && std::atoi(anisotropy) > 1);
         }
+        s.hdTextures.store(envOn("STAR_HD_TEXTURES", true));
+        if (s.hdTextures.load())
+            texture_pack::show(true);
         s.wideScreen.store(envOn("STAR_WIDESCREEN", false));
         if (const char *fov = std::getenv("STAR_FOV"); fov && *fov)
             s.fovDegrees.store(std::clamp(std::atoi(fov), 40, 150));

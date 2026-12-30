@@ -30,6 +30,9 @@ namespace GSTextureReplacements
 
 		// pcsx2gs (Kamite): the alpha levels this texture was snapped to (MatchOriginalAlpha); 0 = not snapped.
 		u64 snapped_levels_hash = 0;
+
+		// pcsx2gs (STAR 2026-12-30): when this image was last made into a texture (a count; TrimReplacementCache).
+		u64 last_used = 0;
 	};
 
 	void Initialize();

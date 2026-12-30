@@ -20,6 +20,7 @@ or Sony.
   own shape. A field-of-view slider, in degrees, is under Gameplay.
 - **CRT filter:** the look of a CRT screen, after real sets (Sony and JVC home TVs, a Sony PVM and an Ikegami
   broadcast monitor), with bold or fine scanlines. Under Graphics.
+- **HD texture packs:** PCSX2 texture packs for this game work, see [HD textures](#hd-textures). None is included.
 - **Reduced input lag:** about 45 ms less delay between pressing a button and seeing it happen.
 - **True analog aiming** with the right stick.
 - **Xbox or PlayStation button icons** in the menus, by the controller you use, and a switch that makes A confirm and
@@ -85,9 +86,24 @@ Memory card saves are in the `memcards` folder and save states in `states`, both
 
 **Updating.** When the launcher opens it asks GitHub whether a newer version is out (nothing else is sent; the
 Updates tab can switch this off). If one is, a line at the top offers **Update**: one click downloads it, puts it in
-place and starts it. Only the program's own files are replaced. Your memory cards, save states, settings and
-controls stay as they are. (Version 0.9.0 has no updater: download the newer release once by hand, unzip it into a
-new folder and copy `memcards`, `states` and `STAR settings.ini` from the old folder into it.)
+place and starts it. Only the program's own files are replaced. Your memory cards, save states, texture packs,
+settings and controls stay as they are. (Version 0.9.0 has no updater: download the newer release once by hand, unzip
+it into a new folder and copy `memcards`, `states` and `STAR settings.ini` from the old folder into it.)
+
+## HD textures
+
+STAR draws its picture with PCSX2's renderer, so texture packs made for the game on PCSX2 work here too. STAR comes
+without one. The one known so far is Evgesha's
+[Shadow Tower Abyss Remastered Project](https://www.youtube.com/watch?v=hYbvry2chmE); its download links are under
+that video, in three sizes.
+
+1. Download a pack and unzip it. STAR cannot read a pack that is still a zip.
+2. Put the unzipped folder into the `textures` folder next to `STAR.exe` (make that folder if it is not there).
+3. Start STAR. **HD textures** now shows under Graphics, in the launcher and in the F2 menu, and is on. Without a pack
+   the switch does not show.
+
+The bigger the pack, the more memory it takes, on the graphics card too. If the game no longer runs smoothly, use a
+smaller size of the pack. The letters of the English translation are not part of the pack and stay as they are.
 
 ## Known issues
 

@@ -1,0 +1,10 @@
+STAR: texture packs
+===================
+
+A PCSX2 texture pack for Shadow Tower Abyss goes into this folder.
+
+1. Unzip the pack. STAR cannot read a pack that is still a zip.
+2. Put the unzipped folder in here, for example as textures\replacements.
+3. Start STAR. "HD textures" now shows under Graphics, in the launcher and in the F2 menu.
+
+STAR comes without a pack. README.md says where to find one.

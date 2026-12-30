@@ -3,6 +3,7 @@
 #include "star/options.h"
 #include "star/bindings.h"
 #include "star/pad_map.h"
+#include "star/texture_pack.h"
 #include "star/update.h"
 #include "star/host_sampler.h"
 
@@ -1392,6 +1393,8 @@ namespace star::launcher
             {
                 if (one.page != page || (one.onlyWith && state.values[one.onlyWith] != "on"))
                     continue;
+                if (one.onlyIf && !one.onlyIf())
+                    continue;
                 if (!tab.empty() && options::subTab(one) != tab)
                     continue;
                 // (a heading for each section; in a sub-tab only where the section names one: options::heading)
@@ -1634,6 +1637,8 @@ namespace star::launcher
                     useDisc(state, fromUtf8(dropped.paths[0]));
                 UnloadDroppedFiles(dropped);
             }
+            if (frame % 60 == 59)
+                texture_pack::look(); // (a pack unpacked while the launcher is open: its switch shows)
             state.unit = std::clamp(static_cast<float>(GetScreenHeight()) / 790.0f, 0.75f, 2.0f);
             updateCapture(state);
             gp::update(); // (the controllers: SDL starts here, and the game keeps it)

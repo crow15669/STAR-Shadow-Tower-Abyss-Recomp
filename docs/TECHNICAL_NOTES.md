@@ -79,6 +79,7 @@ The main files of `src/star/`:
 | `options.cpp` | One table of every setting: label, note, choices, default, presets. The launcher and the F2 menu both draw from it |
 | `settings_menu.cpp` | The in-game F2 pages (Graphics, Gameplay, Experimental, Debug) |
 | `debug_menu.cpp` | The F2 Debug page's tools: items, creatures, jumps between maps |
+| `texture_pack.cpp` | HD textures: the `textures` folder and whether a pack is in it |
 | `launcher.cpp` | The launcher window (ImGui on the game's own window) |
 
 Disc contents, for orientation: `SLPS_252.17` (program), `IOPRP250.IMG` (IOP update), `TARGET\STAZ.STZ` (all game
@@ -784,6 +785,33 @@ settings of every change, by F11 or by the switch in the F2 menu, and that one l
 once. It is the one setting whose change leaves the preset chosen (`options::kLeavesPreset`): F11 pressed in passing
 must not turn a preset into Custom. The launcher stays in its window.
 
+### HD textures (`hd_textures`; 2026-12-30)
+
+The renderer is PCSX2's, and its texture replacement came along with it: a file named after the texture's hashes
+(`<hash>-<palette hash>-<format>.png` or `.dds`) is drawn in that texture's place. The hashes are of the game's own
+texture data, so a pack made with PCSX2 fits as it is. `texture_pack.cpp` adds the rest: the `textures` folder next to
+the program, searched with all folders in it; whether at least one such file is there (`look`, at the start and once a
+second in the launcher), which is what the switch shows by (`Option::onlyIf`); and the renderer's live option
+`texture_first`, the folder to use or nothing. The first listing and every switch go the same way, so it can be
+switched while playing: every texture held is let go and comes back as the other kind.
+
+- The path must have backslashes: the renderer lists the folder by Windows' long-path form, which knows no others.
+- Zips are not read (`compat/zip.h`): a pack must be unpacked.
+- Not part of the presets: whoever puts a pack in wants to see it.
+- A texture is read on a worker thread when the game first draws it; until it is there the game's own shows. After a
+  load all of a scene's were there after 0.3 to 1.6 seconds (the full 4 GB pack, three to six test runs at once).
+- **Memory.** PCSX2 keeps every image it has read in main memory until the end. The full pack is 8.4 GB of them
+  unpacked, so STAR has a limit: an eighth of the PC's memory, 512 MB to 3 GB (`TrimReplacementCache`). Past it the
+  images unused for longest go, and are read again when needed. What is on the graphics card is not touched by this:
+  there the renderer lets a texture go 30 frames after its last use, pack or not.
+- Measured with the full pack (Evgesha's Shadow Tower Abyss Remastered Project 1.0, 2,050 textures, 6 times the size) in
+  hidden runs: a scene holds 44 to 255 MB of pack textures on the card; a minute with jumps to two other maps read
+  54 to 61 images, 507 to 585 MB; the graphics card's time for a picture up to 2.7 times as long, 3.9 ms at the most;
+  pauses between pictures as long as without a pack.
+- Hidden test runs use no pack unless `STAR_TEXTURES=<folder>` names one, so a test's pictures do not hang on what lies
+  in the player's folder. `PS2X_PCSX2_TEXTURE_LOG=1` writes what is held, `PS2X_PCSX2_TEXTURE_MEMORY=<MB>` sets the
+  limit.
+
 ### Shader warm-up
 
 Taken from God Hand: Rearmed. Every pipeline the renderer builds is noted in `shadercache_pcsx2/star_warm_vulkan.bin`
@@ -1001,8 +1029,8 @@ nothing there can fall back on the folder's name.
   program then starts itself again with `--updated <old version>`; that start (and every later one that finds an
   `update` folder) deletes the renamed files (`cleanUp`).
 - **What is never written:** `STAR settings.ini` when there is one, and anything under `memcards`, `mc0`, `mc1`,
-  `states`, `logs`, `cache`, `shadercache_pcsx2` (`playersOwn`), whatever a zip holds. The release zip holds none of
-  these in the first place (`tools/package.py`).
+  `states`, `logs`, `cache`, `shadercache_pcsx2`, `textures` (`playersOwn`), whatever a zip holds. The release zip holds
+  none of these in the first place, but for the note in `textures` (`tools/package.py`).
 - **Testing it** (`STAR_UPDATE_API`, `STAR_UPDATE_AS`, `STAR_LAUNCHER_UPDATE`): serve a `latest.json` and a zip from
   `python -m http.server` on 127.0.0.1, copy a build into a folder with some saves in it and start it there. A
   launcher test (`STAR_LAUNCHER_SHOT`) asks nobody unless `STAR_UPDATE_API` is set (`real` = GitHub itself).

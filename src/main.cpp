@@ -42,6 +42,7 @@ extern "C" __declspec(dllimport) int __stdcall TerminateProcess(void *process, u
 #include "star/button_icons.h"
 #include "runtime/ps2_display_options.h"
 #include "star/pad_map.h"
+#include "star/texture_pack.h"
 #include "star/update.h"
 #if defined(STAR_HAS_LAUNCHER)
 #include "star/launcher.h"
@@ -384,6 +385,8 @@ namespace
                     variable = "STAR_A_CONFIRMS";
                 else if (name == "fullscreen")
                     variable = "STAR_FULLSCREEN";
+                else if (name == "hd_textures")
+                    variable = "STAR_HD_TEXTURES";
                 else if (name == "text_fixes")
                     variable = "STAR_TEXT_FIXES";
                 else if (name == "reticle")
@@ -866,6 +869,12 @@ int main(int argc, char *argv[])
     SetTraceLogCallback(&raylibLog);
     const fs::path cacheDir = exeDir / "cache";
     findSettingsFile(exeDir);
+    // STAR 2026-12-30: the folder for texture packs (star/texture_pack.h). A hidden run uses none but
+    // STAR_TEXTURES=<folder>: a test's pictures must not hang on what the player has put in theirs.
+    if (const char *textures = std::getenv("STAR_TEXTURES"); textures && *textures)
+        star::texture_pack::setFolder(fs::path(reinterpret_cast<const char8_t *>(textures)));
+    else if (!hidden)
+        star::texture_pack::setFolder(exeDir / "textures");
 #if defined(STAR_HAS_LAUNCHER)
     // STAR 2026-11-26: without --iso, the launcher first (star/launcher.cpp): the disc image, the presets, every option.
     if (iso.empty() && !hidden)
@@ -930,6 +939,12 @@ int main(int argc, char *argv[])
     const bool readSettings = !hidden || std::getenv("STAR_TEST_SETTINGS") != nullptr;
     if (readSettings)
         loadSettings();
+    if (star::texture_pack::look()) // (again: the launcher may have been open for long)
+    {
+        const char *shown = std::getenv("STAR_HD_TEXTURES");
+        const bool off = shown && *shown == '0';
+        say(std::string("a texture pack is in the textures folder; HD textures ") + (off ? "off" : "on"));
+    }
     // STAR 2026-11-26: the mouse and keyboard controls (star/bindings.h): the file's bind_ lines, else the defaults; the
     // swings of the style chosen win over the other actions' inputs.
     star::bindings::Binds binds = star::bindings::defaults();

@@ -327,7 +327,8 @@ namespace star::update
         // What an update never writes, whatever a zip holds: the player's own.
         bool playersOwn(const std::string &file)
         {
-            static const char *const folders[] = {"memcards", "memcards_test", "mc0", "mc1", "states", "logs", "cache", "shadercache_pcsx2", "update"};
+            static const char *const folders[] = {"memcards", "memcards_test", "mc0", "mc1", "states", "logs", "cache",
+                                                  "shadercache_pcsx2", "textures", "update"};
             const std::string first = lower(file.substr(0, file.find('/')));
             for (const char *folder : folders)
                 if (first == folder)
