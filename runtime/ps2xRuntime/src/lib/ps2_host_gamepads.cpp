@@ -526,6 +526,22 @@ namespace ps2_host_gamepads
     {
         if (device < 0 || device >= kMaxDevices)
             return;
+        // STAR 2026-12-17. PS2X_RUMBLE_MUTE=1 (tests; main.cpp sets it for a hidden run and for one without sound): the
+        // player's controller is left alone. One log line says that the game asked for it.
+        static const bool muted = []
+        {
+            const char *value = std::getenv("PS2X_RUMBLE_MUTE");
+            return value && *value && *value != '0';
+        }();
+        if (muted)
+        {
+            if (static bool told = false; !told && (large > 0.0f || small > 0.0f))
+            {
+                told = true;
+                std::cerr << "[input] vibration asked for and not passed on (PS2X_RUMBLE_MUTE)" << std::endl;
+            }
+            return;
+        }
         auto motor = [](float value)
         { return static_cast<uint16_t>(std::clamp(value, 0.0f, 1.0f) * 65535.0f + 0.5f); };
         g_devices[static_cast<size_t>(device)].wanted = {motor(large), motor(small)};

@@ -1082,13 +1082,17 @@ int main(int argc, char *argv[])
         SetConfigFlags(FLAG_WINDOW_HIDDEN);
         setDefaultEnv("PS2X_AUDIO_MUTE", "1");
         setDefaultEnv("PS2X_VSYNC", "0");
-        say("hidden run: no window, no sound");
+        say("hidden run: no window, no sound, no vibration");
     }
     else
     {
         // STAR 2026-11-23: no "Not Responding" ghost over a game that runs; a log line when Windows raises the flag.
         star::startWindowWatch();
     }
+
+    // A run without sound is a test: it does not shake the player's controller either (ps2_host_gamepads.cpp).
+    if (const char *mute = std::getenv("PS2X_AUDIO_MUTE"); mute && *mute && *mute != '0')
+        setDefaultEnv("PS2X_RUMBLE_MUTE", "1");
 
     try
     {
