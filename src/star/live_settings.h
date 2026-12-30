@@ -27,6 +27,9 @@ namespace star
         std::atomic<bool> crtBold{false};       // the CRT filter's lines: 224 (bold) or the game's 448 (crt_lines)
         // Gameplay tweaks (the menu's Gameplay page; game_fixes.cpp). Off = the game as it was made.
         std::atomic<bool> textFixes{true};      // texts of the English patch that overlap on screen are laid out anew
+        std::atomic<bool> fullscreen{false};    // the window fills the screen (told by F11 too: settings_menu.cpp)
+        std::atomic<bool> aConfirms{false};     // the controller's Circle and Cross changed round (a_confirms; bindings.h)
+        std::atomic<int> buttonIcons{0};        // the menus' button hints: 0 by the controller, 1 PlayStation, 2 Xbox
         std::atomic<bool> analogAim{false};     // right stick: turning and looking up/down follow how far it is pushed
         std::atomic<int> aimTurnPercent{100};   // turning speed with the stick fully over, 100 = the game's own
         std::atomic<int> aimLookPercent{100};   // the same for looking up and down

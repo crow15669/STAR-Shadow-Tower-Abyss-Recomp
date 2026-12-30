@@ -64,6 +64,10 @@ namespace star::options
 
     const std::vector<Option> &table();
 
+    // Changing this one leaves the preset chosen as it is (any other change makes the player's own set, Custom): it says
+    // how the window opens, not how the game looks or plays, and F11 changes it in passing.
+    constexpr const char *kLeavesPreset = "fullscreen";
+
     // The mouse and keyboard controls (star/bindings.h) are listed under this option (launcher and F2).
     constexpr const char *kControlsUnder = "mouse_keyboard";
     // The set-up of a controller the program does not know (star/pad_map.h) is offered under this option (launcher).

@@ -6,6 +6,7 @@
 #include "raylib.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstdlib>
 #include <deque>
@@ -153,6 +154,8 @@ namespace star::bindings
             const MouseName *m = mouseName(input);
             return m && m->raylib < 0 ? m->bit : 0u;
         }
+
+        std::atomic<bool> g_confirmSwapped{false}; // (setConfirmSwapped)
 
         std::mutex g_liveMutex;
         Binds g_live;
@@ -453,6 +456,22 @@ namespace star::bindings
         return resolved;
     }
 
+    void setConfirmSwapped(bool swapped) { g_confirmSwapped.store(swapped, std::memory_order_relaxed); }
+    bool confirmSwapped() { return g_confirmSwapped.load(std::memory_order_relaxed); }
+
+    namespace
+    {
+        // The action whose controller button this one has: its own, but for Circle and Cross changed round.
+        const Action &controllerOf(const Action &action)
+        {
+            if (confirmSwapped() && (action.padButton == kCircle || action.padButton == kCross))
+                for (const Action &other : actions())
+                    if (other.padButton == (action.padButton == kCircle ? kCross : kCircle))
+                        return other;
+            return action;
+        }
+    }
+
     std::string envValue(const Binds &binds, const std::string &swings, const Action &action)
     {
         std::string value;
@@ -463,11 +482,12 @@ namespace star::bindings
                 if (isKey(input) && input != "Tab" && !takenBySwing(taken, input))
                     value += (value.empty() ? "" : ";") + std::string("Keyboard/") + input;
         }
-        if (action.controller)
-            value += (value.empty() ? "" : ";") + std::string(action.controller);
+        const Action &held = controllerOf(action);
+        if (held.controller)
+            value += (value.empty() ? "" : ";") + std::string(held.controller);
         // STAR 2026-11-27: and the button of a controller the player set up (star/pad_map.h)
-        if (action.padKey)
-            if (const std::string joystick = padmap::liveEnvPart(action.padKey); !joystick.empty())
+        if (held.padKey)
+            if (const std::string joystick = padmap::liveEnvPart(held.padKey); !joystick.empty())
                 value += (value.empty() ? "" : ";") + joystick;
         return value;
     }

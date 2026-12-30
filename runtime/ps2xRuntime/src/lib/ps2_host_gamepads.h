@@ -72,7 +72,9 @@ namespace ps2_host_gamepads
     [[nodiscard]] bool isRaw(int device);
     [[nodiscard]] std::string name(int device);
     // A test's own unmapped joystick: PS2X_TEST_JOYSTICK=<name> attaches a virtual one (16 buttons, 6 axes, 1 hat) when
-    // SDL starts; <name>|<name> attaches several, in that order. testJoystick sets one of the last one's elements:
+    // SDL starts; <name>|<name> attaches several, in that order. A name that begins with "xbox:" or "playstation:" is a
+    // gamepad SDL knows, of that kind (its buttons in SDL's order: 0 bottom, 1 right, 2 left, 3 top). testJoystick sets
+    // one of the last one's elements:
     // kind 0 a button (value 0 / 1), 1 an axis (-32768 .. 32767), 2 a hat (SDL's mask: 1 up, 2 right, 4 down,
     // 8 left); kind + 10: the same of the first one. Any thread.
     void testJoystick(int kind, int index, int value);
@@ -99,4 +101,6 @@ namespace ps2_host_gamepads
         Steam     // Steam Deck, Steam Controller
     };
     [[nodiscard]] Style style(int device);
+    // STAR 2026-12-27: the same as of the last update(), for any thread (the button icons, star/button_icons.cpp).
+    [[nodiscard]] Style styleNow(int device);
 }

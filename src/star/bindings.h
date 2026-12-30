@@ -101,6 +101,12 @@ namespace star::bindings
     // controller binding.
     std::string envValue(const Binds &binds, const std::string &swings, const Action &action);
 
+    // STAR 2026-12-27: "A confirms, B goes back" (a_confirms): what a controller's right and bottom buttons do changes
+    // places (the PS2's Circle and Cross; a controller the player set up too). Keys and mouse stay as they are. Heard by
+    // envValue(): set it before that at start-up; later setLive() must follow.
+    void setConfirmSwapped(bool swapped);
+    bool confirmSwapped();
+
     // The binds the game plays with (F2 and game_fixes): set at start-up and by the F2 menu. apply() also hands the
     // runtime the keys (at start-up: the environment; later: requestEnvBinding), the game keys and Tab.
     void setLive(const Binds &binds, const std::string &swings, bool runtimeStarted);

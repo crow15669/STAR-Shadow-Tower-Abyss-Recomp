@@ -39,6 +39,8 @@ extern "C" __declspec(dllimport) int __stdcall TerminateProcess(void *process, u
 #include "star/play_log.h"
 #include <cstdarg>
 #include "star/bindings.h"
+#include "star/button_icons.h"
+#include "runtime/ps2_display_options.h"
 #include "star/pad_map.h"
 #include "star/update.h"
 #if defined(STAR_HAS_LAUNCHER)
@@ -338,6 +340,15 @@ namespace
                     setting = value;
                 }
             }
+            else if (name == "button_icons")
+            {
+                // auto: by the controller connected
+                if (value == "auto" || value == "playstation" || value == "xbox")
+                {
+                    variable = "STAR_BUTTON_ICONS";
+                    setting = value;
+                }
+            }
             else if (name == "resolution")
             {
                 const int scale = std::atoi(value.c_str());
@@ -369,6 +380,10 @@ namespace
                     variable = "STAR_LATE_INPUT";
                 else if (name == "analog_aim")
                     variable = "STAR_ANALOG_AIM";
+                else if (name == "a_confirms")
+                    variable = "STAR_A_CONFIRMS";
+                else if (name == "fullscreen")
+                    variable = "STAR_FULLSCREEN";
                 else if (name == "text_fixes")
                     variable = "STAR_TEXT_FIXES";
                 else if (name == "reticle")
@@ -1041,6 +1056,9 @@ int main(int argc, char *argv[])
             {"PS2X_PAD1_LARGEMOTOR", "SDL-0/LargeMotor"},
             {"PS2X_PAD1_SMALLMOTOR", "SDL-0/SmallMotor"},
         };
+        // STAR 2026-12-27: "A confirms, B goes back": the controller's two buttons changed round (star/bindings.h)
+        if (const char *confirms = std::getenv("STAR_A_CONFIRMS"); confirms && *confirms == '1')
+            star::bindings::setConfirmSwapped(true);
         if (!std::getenv("PS2X_PAD1"))
             for (const auto &binding : kBindings)
             {
@@ -1122,6 +1140,10 @@ int main(int argc, char *argv[])
             say("runtime initialization failed");
             return kExitInitFailed;
         }
+        // STAR 2026-12-27: full screen from the start (fullscreen), the way F11 does it: the window has been given its own
+        // size first, which F11 goes back to.
+        if (const char *full = std::getenv("STAR_FULLSCREEN"); full && *full == '1' && !hidden)
+            ps2_host_display::applyMode(2);
         if (!runtime.loadELF(bootElfPath.string()))
         {
             say("failed to load " + star::logName(bootElfPath));
@@ -1145,6 +1167,7 @@ int main(int argc, char *argv[])
         star::installSettingsMenu(g_settingsFile); // before the fixes: they read star::live()
         star::installDebugMenu(runtime, g_settingsFile);
         star::installGameFixes(runtime);
+        star::installButtonIcons(runtime);
         star::installFrameDouble(runtime);
 #if defined(STAR_HAS_VU1_PROGRAMS)
         registerGeneratedVu1Programs();

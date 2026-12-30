@@ -268,10 +268,12 @@ namespace star::launcher
                 save(state, true);
         }
 
-        // An option was changed: any change makes the player's own set (the user's word, 2026-11-26).
-        void optionChanged(State &state)
+        // An option was changed: any change makes the player's own set (the user's word, 2026-11-26), but for the one that
+        // only says how the window opens (options::kLeavesPreset).
+        void optionChanged(State &state, const std::string &key)
         {
-            state.chosen = -1;
+            if (key != options::kLeavesPreset)
+                state.chosen = -1;
             save(state, false);
         }
 
@@ -1384,7 +1386,8 @@ namespace star::launcher
                 return opened;
             };
             std::string section;
-            bool open = false, started = false, changed = false;
+            bool open = false, started = false;
+            std::string changed; // (one at a time: a click)
             for (const options::Option &one : options::table())
             {
                 if (one.page != page || (one.onlyWith && state.values[one.onlyWith] != "on"))
@@ -1408,7 +1411,7 @@ namespace star::launcher
                     open = openTable(heading.empty() ? std::string("##options") : heading);
                 }
                 if (open && drawRow(state, one))
-                    changed = true;
+                    changed = one.key;
                 if (open && std::string(one.key) == options::kControlsUnder)
                 {
                     // the controls list takes the whole width: the section's table ends and goes on after it
@@ -1425,8 +1428,8 @@ namespace star::launcher
             }
             if (open)
                 ImGui::EndTable();
-            if (changed)
-                optionChanged(state);
+            if (!changed.empty())
+                optionChanged(state, changed);
         }
 
         void drawOptions(State &state, float height)
@@ -1734,7 +1737,7 @@ namespace star::launcher
             {
                 const size_t equals = state.testSet.find('=');
                 state.values[state.testSet.substr(0, equals)] = state.testSet.substr(equals + 1);
-                optionChanged(state);
+                optionChanged(state, state.testSet.substr(0, equals));
                 std::printf("[STAR] launcher test: %s set; preset now %d\n", state.testSet.c_str(), state.chosen);
             }
             if (shot && *shot && frame == shotAt)

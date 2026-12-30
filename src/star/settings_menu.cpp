@@ -4,7 +4,9 @@
 #include "star/debug_menu.h"
 
 #include "runtime/gs/gs_pcsx2_backend.h"
+#include "runtime/ps2_display_options.h"
 #include "runtime/ps2_game_menu.h"
+#include "runtime/ps2_hotkeys.h"
 
 #include "pcsx2gs_api.h"
 #include "runtime/ps2_input_options.h"
@@ -57,6 +59,7 @@ namespace star
             LiveSettings &s = live();
             std::vector<std::pair<std::string, std::string>> values = {
                 {"resolution", std::to_string(s.resolution.load())},
+                {"fullscreen", s.fullscreen.load() ? "on" : "off"},
                 {"widescreen", s.wideScreen.load() ? "on" : "off"},
                 {"fxaa", s.fxaa.load() ? "on" : "off"},
                 {"trilinear_filtering", s.trilinear.load() ? "on" : "off"},
@@ -79,6 +82,8 @@ namespace star
                 {"record_pictures", s.recordPictures.load() ? "on" : "off"},
                 {"record_keep", std::to_string(s.recordKeep.load())},
                 {"text_fixes", s.textFixes.load() ? "on" : "off"},
+                {"a_confirms", s.aConfirms.load() ? "on" : "off"},
+                {"button_icons", s.buttonIcons.load() == 2 ? "xbox" : s.buttonIcons.load() == 1 ? "playstation" : "auto"},
                 {"analog_aim", s.analogAim.load() ? "on" : "off"},
                 {"aim_turn_speed", std::to_string(s.aimTurnPercent.load())},
                 {"aim_look_speed", std::to_string(s.aimLookPercent.load())},
@@ -116,6 +121,20 @@ namespace star
             values.push_back({"preset", options::presetId(-1)});
             values.push_back({"custom", options::encodeCustom(current)});
             const bool ok = options::writeFile(g_file, values);
+            g_saved = ok ? "Saved to " + g_file.filename().string() : "Could not write " + g_file.string();
+        }
+
+        // STAR 2026-12-27: F11, or the switch below, made the window fill the screen or a window again (the main thread;
+        // mode 2 = full screen): kept for the next start. This line alone is written: the preset chosen stays
+        // (options::kLeavesPreset).
+        void windowModeChanged(int mode)
+        {
+            const bool full = mode == 2;
+            live().fullscreen.store(full);
+            std::lock_guard<std::mutex> lock(g_fileMutex);
+            if (g_file.empty())
+                return;
+            const bool ok = options::writeFile(g_file, {{options::kLeavesPreset, full ? "on" : "off"}});
             g_saved = ok ? "Saved to " + g_file.filename().string() : "Could not write " + g_file.string();
         }
 
@@ -228,6 +247,9 @@ namespace star
                         GSPcsx2Backend::SetScale(static_cast<float>(resolution + 1));
                         changed = true;
                     }
+                    bool full = s.fullscreen.load();
+                    if (page.toggle("fullscreen", full))
+                        ps2x::hotkeys::fire(ps2x::hotkeys::Action::Fullscreen); // (as F11; then windowModeChanged)
                     bool wide = s.wideScreen.load();
                     if (page.toggle("widescreen", wide))
                     {
@@ -353,6 +375,12 @@ namespace star
 
     namespace
     {
+        std::string swingsName()
+        {
+            const int mode = live().meleeMode.load();
+            return mode == 2 ? "buttons" : mode == 1 ? "flick" : "direction";
+        }
+
         // STAR 2026-11-24: the Gameplay page, for tweaks to how the game plays.
         void drawGameplay(const Pcsx2GsUi *ui)
         {
@@ -379,6 +407,20 @@ namespace star
                 s.lateInput.store(late);
                 changed = true;
             }
+            bool confirms = s.aConfirms.load();
+            if (page.toggle("a_confirms", confirms))
+            {
+                s.aConfirms.store(confirms); // (button_icons.cpp: the hints)
+                bindings::setConfirmSwapped(confirms);
+                bindings::setLive(bindings::live(), swingsName(), true); // (the buttons)
+                changed = true;
+            }
+            int icons = s.buttonIcons.load();
+            if (page.combo("button_icons", icons, 320.0f))
+            {
+                s.buttonIcons.store(icons);
+                changed = true;
+            }
             bool aim = s.analogAim.load();
             if (page.toggle("analog_aim", aim))
             {
@@ -398,12 +440,6 @@ namespace star
             if (changed)
                 save();
             savedLine(ui);
-        }
-
-        std::string swingsName()
-        {
-            const int mode = live().meleeMode.load();
-            return mode == 2 ? "buttons" : mode == 1 ? "flick" : "direction";
         }
 
         // STAR 2026-11-26: the Controls screen of the F2 menu (the launcher's, star/launcher.cpp drawControlsScreen): every
@@ -821,6 +857,14 @@ namespace star
         s.wideScreen.store(envOn("STAR_WIDESCREEN", false));
         if (const char *fov = std::getenv("STAR_FOV"); fov && *fov)
             s.fovDegrees.store(std::clamp(std::atoi(fov), 40, 150));
+        s.fullscreen.store(envOn("STAR_FULLSCREEN", false));
+        ps2_host_display::setModeListener(&windowModeChanged);
+        s.aConfirms.store(envOn("STAR_A_CONFIRMS", false));
+        {
+            const char *icons = std::getenv("STAR_BUTTON_ICONS");
+            const std::string value = icons ? icons : "";
+            s.buttonIcons.store(value == "xbox" ? 2 : value == "playstation" ? 1 : 0);
+        }
         s.smooth60.store(envOn("STAR_60FPS", true));
         s.flickerFilter.store(envOn("STAR_FLICKER_FILTER", false));
         s.glow.store(envOn("STAR_GLOW", true));

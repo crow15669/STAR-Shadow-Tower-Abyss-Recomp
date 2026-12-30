@@ -22,6 +22,8 @@ or Sony.
   broadcast monitor), with bold or fine scanlines. Under Graphics.
 - **Reduced input lag:** about 45 ms less delay between pressing a button and seeing it happen.
 - **True analog aiming** with the right stick.
+- **Xbox or PlayStation button icons** in the menus, by the controller you use, and a switch that makes A confirm and
+  B go back.
 - **An optional reticle** in the middle of the screen while a gun is out or a bow is drawn, hidden otherwise. Off
   unless you turn it on, under Experimental.
 - **Mouse and keyboard play** with rebindable controls and low-delay mouse look (experimental: the game was never
@@ -67,12 +69,13 @@ Your choices are kept in `STAR settings.ini` next to the program.
 |---|---|
 | F2 | The in-game menu: Graphics, Gameplay, Experimental, Debug |
 | F5 / F9 | Save state / load state |
-| F11 | Full screen |
+| F11 | Full screen (kept for the next start; also under Graphics) |
 | F3 | Framerate display |
 | F1 | Save the last few seconds of pictures for a bug report (when switched on under Debug > Bug Reports) |
 
-A controller works as it does on the PS2. For mouse and keyboard, the controls are listed, and can be changed,
-under Experimental > Change controls.
+A controller works as it does on the PS2, where the right button confirms (B, or Circle) and the bottom one goes back
+(A, or Cross). If you prefer it the other way round, switch on **A confirms, B goes back** under Gameplay. For mouse
+and keyboard, the controls are listed, and can be changed, under Experimental > Change controls.
 
 Some generic USB controllers are not recognised by themselves. When one is connected, the launcher's Gameplay tab
 shows **Set up its buttons...**: tell it once which of the controller's buttons is which PS2 button. What each button

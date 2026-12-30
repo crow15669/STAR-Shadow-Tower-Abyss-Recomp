@@ -247,7 +247,8 @@ anything that changes the mode or the angle through these two places is followed
   Types 4 and 5: left stick moves and strafes, right stick turns and looks; the d-pad walks and strafes; L1/R1/L2/R2
   are the four swings; R1 draws and fires a gun, L1 puts it away.
 - Buttons in play (`FUN_001c0e60`): cross = menu, circle = act, triangle = switch weapons, square = magic, start =
-  use the shortcut item, select = pause.
+  use the shortcut item, select = pause. In menus circle confirms and cross goes back, as Japanese games had it
+  ("The A/B switch and the button icons" in section 5 is the way to have it round the other way).
 
 ### The player
 
@@ -349,6 +350,23 @@ records are filled after the models are drawn.
 Text tables (always in memory in play) have the shape: "STA ", count, 8 zero bytes, count x {number, offset of the
 name, offset of the description}, then the texts. Items at `*(*(0x202160))`, creatures `*(*(0x202164))`, areas
 `*(*(0x20215c))`.
+
+**How a text gets on the screen.** Every text ends in `FUN_00188010(a0 = label, a1 = colour)` (20 calls to it in the
+program, no other way to the font). The label: half word 0x10 the text's length, half word 0x12 its form (0 bytes of
+Shift-JIS, 1 Unicode characters), word 0x28 the text. It turns each character into Unicode, finds the character's
+record with `FUN_00188910` (called from there only, as is `FUN_001889e0`, which measures) and enters a rectangle.
+
+**The font.** The word at 0x2020c8 leads to it: half word 0x10 how many ranges of characters, word 0x14 the ranges (6
+bytes: first, last, the first one's record), word 0x18 the records (0x18 bytes: four floats, the place on the sheet
+from 0 to 1; then half words: a side bearing that nothing reads, width, advance, sheet). Three sheets of 512x512
+pixels, four bits each (the left pixel in the low half), white with 16 degrees of see-through; the sheets' records are
+at the three words at 0x48d350. A sheet goes to the GS when a text needs it (its record's half word 0x22 is its place
+there, -1 = not there). The third is empty from line 328 down.
+
+**The button hints** ("○：OK　×：QUIT") are texts like any other, a table of some fifty lines, and their symbols four
+ordinary characters: ○ U+25CB, × U+00D7, △ U+25B3, □ U+25A1. Looked for on the whole disc: a symbol that means a button
+always has a full-width colon behind it, or another symbol that has one ("△×：QUIT"); the same cross without a colon
+counts items ("× 3"). L1, R1, START and SELECT are never shown but in "PUSH START".
 
 The English patch's wording is kept everywhere. Two layout faults of the patch are corrected by setting
 `text_fixes`: the Item Repair cost drawn on top of its label (`FUN_0019f050`; fixed in the draw hook), and a damaged
@@ -715,7 +733,8 @@ section 8.
 ### Controllers the program does not know (`pad_map.cpp`)
 
 SDL knows most controllers as gamepads, with named buttons; those play with the fixed layout in `main.cpp`
-(`kBindings`) and cannot be remapped: the game's own control types are the way to choose what a button does. A
+(`kBindings`) and cannot be remapped: the game's own control types are the way to choose what a button does in play,
+and "A confirms, B goes back" changes those two round (below). A
 controller SDL has no mapping for (many generic USB ones) arrives as a raw joystick with numbered buttons, axes and
 hats, and pressed nothing before. For those only, the launcher's Gameplay tab offers "Set up its buttons": each
 button and stick of the PS2 controller is given one of the controller's own (click a row and press it, or go through
@@ -734,7 +753,36 @@ all in order). A stick's row takes an axis and binds both of its directions.
 
 It can be tested without the hardware: `PS2X_TEST_JOYSTICK=<name>` attaches a virtual unmapped joystick (16
 buttons, 6 axes, 1 hat), pressed by script in the launcher (`STAR_LAUNCHER_JOY`) and in play (`STAR_JOY_TEST`,
-whose `[joy]` lines tell what the game's pad read).
+whose `[joy]` lines tell what the game's pad read). A name that begins with `xbox:` or `playstation:` attaches a
+gamepad SDL does know, of that kind (buttons: 0 bottom, 1 right, 2 left, 3 top).
+
+### The A/B switch and the button icons (`a_confirms`, `button_icons`; 2026-12-27)
+
+Asked for in issue 9. **The switch** gives Circle and Cross each other's button of the controller, set-up controllers
+included (`bindings::envValue`, `setConfirmSwapped`); keys and mouse buttons stay. The game itself is not changed, so
+it holds everywhere: A also acts in play and B opens the menu. The F2 menu changes it at once.
+
+**The icons** (`button_icons.cpp`). `FUN_00188010` is wrapped (see "Text" in section 4). Before each call the records
+of the four symbols are set: for a button hint to the pictures wanted, for any other text to the game's own, so the
+"× 3" of a number of items stays a cross. Nothing is done after the call, since it may switch threads. With the switch
+on, circle and cross change places in the hints: "OK" stands beside the button that now does it.
+
+- The letters A, B, X and Y in rings are drawings of our own (`kArt`, 24x22 pixels, in the manner of the font's
+  circled digits). They are written into the empty part of the font's third sheet, in the game's memory. The hints'
+  colon lies on that sheet too, so showing them costs nothing more.
+- They are written with the first text of all, whatever is chosen, so that they are there before the sheet first goes
+  to the GS. One case is left: a save state from before this, made while a menu was open, has a sheet without them on
+  the GS. There the game's own symbols stay until the sheet has been let go (`g_oldSheet`).
+- Automatic goes by player 1's controller (`ps2_host_gamepads::styleNow`): letters for an Xbox controller and for a
+  Steam Deck (the same letters at the same places), the game's symbols for anything else and for none.
+
+### Full screen (`fullscreen`; 2026-12-27)
+
+F11 had it all along, but forgot it. Now the window fills the screen right after the runtime has made it, by F11's own
+way (`ps2_host_display::applyMode(2)`), so F11 leads back to a window of the usual size. `setModeListener` tells the
+settings of every change, by F11 or by the switch in the F2 menu, and that one line of the settings file is written at
+once. It is the one setting whose change leaves the preset chosen (`options::kLeavesPreset`): F11 pressed in passing
+must not turn a preset into Custom. The launcher stays in its window.
 
 ### Shader warm-up
 
@@ -1057,7 +1105,7 @@ Switches used most (environment variables; hundreds more are named in code comme
 | `STAR_TEST_ELF_POKE=<hex address>:<hex byte>,...` | The game's program changed as it is read: the check of another version and its `[disc]` lines |
 | `STAR_UPDATE_API=<url>`, `STAR_UPDATE_AS=<version>`, `STAR_LAUNCHER_UPDATE=1` | The update: ask a test server, take itself for another version, click Update by itself |
 | `STAR_LAUNCHER_SHOT=<png>` (+ `_PAGE` 0-4, `_SUBTAB`, `_SCROLL`, `_PRESET`, `_SET`, `_CONTROLS`, `_BIND`, `_PAD`, `_JOY`, `_SHOT_AT`) | Pictures and actions in the launcher |
-| `PS2X_TEST_JOYSTICK=<name>[\|<name>]` | A virtual controller SDL does not know (several: in that order) |
+| `PS2X_TEST_JOYSTICK=<name>[\|<name>]` | A virtual controller SDL does not know (several: in that order); `xbox:<name>` or `playstation:<name>` one that it knows, of that kind |
 | `STAR_JOY_TEST=<from>-<to>:<kind>:<index>:<value>,...` | Its buttons (kind 0), axes (1) and hat (2) by script, per game frame; `[joy]` lines |
 | `STAR_DEBUG_TEST=<frame>:give:<item>:<n>,<frame>:go:<map>:<x>:<y>:<z>,<frame>:creature:<kind>,<frame>:wear:<place>:<item>,<frame>:page:<number>` | The Debug page's actions by script, and two it has no button for: a carried thing put on (`wear`, places 0-9 of the worn list), one of the game's menu pages asked for (`page`) |
 | `PS2X_PASS_FREE_DELAY_US=<microseconds>` | A helper sleeps right after handing its detached pass on, free by the clock's book and not yet back at its wait: the test of the freeze of 2026-12-12 ("Detached passes") |
@@ -1079,6 +1127,13 @@ The F1 recorder (`record_pictures`) keeps the last few seconds of pictures; F1 w
 (every setting as it was at that moment: the log only has the start's), `list.txt` and `frames.txt` (per game frame:
 the pictures' ids, the camera, every object and how it was paired). For a flicker
 seen once, that folder is the evidence: `tools/ringsteps.py` finds the odd pictures.
+
+**A visible window that nobody sees.** The launcher, full screen and F11 need a real window. `python tools/offdesk.py
+<seconds> <log> [--key <second>:F11] [--click <second>:<x>,<y>] [--look <second>] -- <program> <arguments>` starts the
+program on a Windows desktop of its own: it draws, takes the posted keys and clicks and fills "the screen" there, and
+nothing of it shows, or takes the focus, on the desktop in use. `--look` prints the windows' places and sizes. The F2
+menu can be worked that way too: F2, then clicks (keys go to the game while "Keep playing" is on in the menu), and the
+lines that change in a copy of the settings file (`STAR_SETTINGS`) tell what each click hit.
 
 **The mouse regression.** Before changing `mouseKeysPlay`, record a baseline: scripted clicks from a state with a
 gun in hand, in each swing style, with `STAR_KBM_LOG=1`; keep the `[kbm]` lines. After the change the lines must
@@ -1104,7 +1159,7 @@ set-up is staged empty).
 `check_updates`, `disc_image`, `preset` and `custom` are the launcher's own lines, not options of the table.
 
 Presets (Original, Remastered, STAR) are defined by the `presets` column of the options table. The launcher keeps
-the chosen one in `preset =`; any change of any setting makes it Custom. Since 0.9.2 Remastered has no
+the chosen one in `preset =`; any change of any setting but `fullscreen` makes it Custom. Since 0.9.2 Remastered has no
 self-shadows and STAR has widescreen. A settings file from before 0.9.2 (it has no `widescreen` line) that names a
 preset is read as that preset is now: until then the launcher wrote `custom` as soon as a value left its preset,
 so a named preset means the player chose it. A file of the player's own settings keeps every line, and

@@ -60,6 +60,7 @@ namespace ps2_host_gamepads
         };
 
         std::array<Device, kMaxDevices> g_devices;
+        std::array<std::atomic<int>, kMaxDevices> g_styleNow{}; // (STAR: styleNow; a Style, 0 = Unknown)
 #if defined(PS2X_HAS_SDL3)
         std::atomic<SDL_Joystick *> g_testJoystick{nullptr};      // STAR: PS2X_TEST_JOYSTICK's last (testJoystick)
         std::atomic<SDL_Joystick *> g_testJoystickFirst{nullptr}; // and its first
@@ -283,6 +284,16 @@ namespace ps2_host_gamepads
                     desc.nbuttons = 16;
                     desc.nhats = 1;
                     desc.name = name.c_str();
+                    if (const bool xbox = name.rfind("xbox:", 0) == 0; xbox || name.rfind("playstation:", 0) == 0)
+                    {
+                        // (a real one's numbers: SDL tells the kind by them)
+                        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+                        desc.vendor_id = xbox ? 0x045E : 0x054C;
+                        desc.product_id = xbox ? 0x028E : 0x09CC;
+                        desc.nhats = 0;
+                        desc.button_mask = 0x7FFFu;
+                        desc.axis_mask = 0x3Fu;
+                    }
                     const SDL_JoystickID id = SDL_AttachVirtualJoystick(&desc);
                     SDL_Joystick *joystick = id ? SDL_OpenJoystick(id) : nullptr;
                     g_testJoystick.store(joystick, std::memory_order_release);
@@ -336,8 +347,21 @@ namespace ps2_host_gamepads
         }
     }
 
+    namespace
+    {
+        void publishStyles()
+        {
+            for (int device = 0; device < kMaxDevices; ++device)
+                g_styleNow[static_cast<size_t>(device)].store(static_cast<int>(style(device)), std::memory_order_relaxed);
+        }
+    }
+
     void update()
     {
+        const struct Publish // (at the end, whichever way it goes)
+        {
+            ~Publish() { publishStyles(); }
+        } publish;
         static const bool started = []
         {
 #if defined(PS2X_HAS_SDL3)
@@ -598,5 +622,12 @@ namespace ps2_host_gamepads
         if (device < 0 || device >= kMaxDevices)
             return Style::Unknown;
         return g_devices[static_cast<size_t>(device)].style;
+    }
+
+    Style styleNow(int device)
+    {
+        if (device < 0 || device >= kMaxDevices)
+            return Style::Unknown;
+        return static_cast<Style>(g_styleNow[static_cast<size_t>(device)].load(std::memory_order_relaxed));
     }
 }

@@ -37,6 +37,10 @@ namespace star::options
                           {"5", "5x  3200x2240"},
                           {"6", "6x  3840x2688"}},
                          false, "3", {"1", "3", "3"}});
+            // (2026-12-27, after a player asked, issue 9: F11's full screen kept from one start to the next. Not part of
+            // the presets, and the one option whose change leaves the preset chosen: options.h, kLeavesPreset.)
+            t.push_back({"fullscreen", Page::Graphics, "Picture", "Full screen",
+                         "F11 switches it at any time while you play.", kOnOff, true, "off", {nullptr, nullptr, nullptr}});
             // (2026-11-29, after players asked: the game's own 16:9 mode, shown at 16:9. On in the STAR preset only (the
             // user's word for 0.9.2); without a line it is off: a settings file of the player's own from before 0.9.2
             // keeps its 4:3. One switch with the game's own SCREEN RATIO option: game_fixes.cpp, optionsApplyHook.)
@@ -136,6 +140,15 @@ namespace star::options
                          "Your controls respond sooner: about 45 ms less delay between pressing a button and seeing it happen. It "
                          "never slows the game down. (recommended)",
                          kOnOff, true, "on", {"off", "on", "on"}});
+            // (2026-12-27, after a player asked, issue 9; the user's word: this switch, no full remapping of controllers)
+            t.push_back({"a_confirms", Page::Gameplay, "Controls", "A confirms, B goes back",
+                         "For controllers (on a PlayStation one: Cross confirms, Circle goes back). The game has them the "
+                         "other way round. In play, A then acts and B opens the menu.",
+                         kOnOff, true, "off", {nullptr, nullptr, nullptr}});
+            t.push_back({"button_icons", Page::Gameplay, "Controls", "Button icons",
+                         "The buttons shown at the bottom of the game's menus.",
+                         {{"auto", "Automatic (by your controller)"}, {"playstation", "PlayStation"}, {"xbox", "Xbox"}},
+                         false, "auto", {nullptr, nullptr, nullptr}});
             t.push_back({"analog_aim", Page::Gameplay, "Aiming", "True analog aiming",
                          "The right stick turns and tilts the view smoothly, by how far it is pushed, instead of in steps. For the control "
                          "types that look with the right stick (Type 4; Type 3 for up and down).",
