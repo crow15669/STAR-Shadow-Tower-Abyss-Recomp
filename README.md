@@ -140,7 +140,7 @@ See [docs/BUILDING.md](docs/BUILDING.md). If you want to change or fork STAR,
 
 STAR stands on other people's work:
 
-- **Shadow Tower Abyss** by FromSoftware, and the authors of its 2011 English fan translation.
+- **Shadow Tower Abyss** by FromSoftware, and the authors of its 2011 English fan translation John Osborne and Mord of Swoonlight.
 - **[PS2Recomp](https://github.com/ran-j/PS2Recomp)**, the static recompiler and PS2 runtime, and the forks named in
   [runtime/README.md](runtime/README.md).
 - **[God Hand: Rearmed](https://github.com/God-Hand-Rearmed/God-Hand-Rearmed)**, whose improved copy of that
